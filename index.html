@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Los 5 Grandes</title>
+    
+    <!-- Librerías para EmailJS y las Gráficas -->
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --background: #f9fafb;
+            --surface: #ffffff;
+            --text: #1f2937;
+            --border: #e5e7eb;
+        }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            line-height: 1.5;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--surface);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        h1 { text-align: center; color: var(--primary); margin-bottom: 25px; }
+        .instrucciones {
+            background: #eff6ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            border-left: 4px solid var(--primary);
+            font-size: 15px;
+        }
+        .paciente-info {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+        @media (max-width: 600px) {
+            .paciente-info { grid-template-columns: 1fr; }
+        }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-weight: 600; margin-bottom: 5px; font-size: 14px; }
+        .form-group input, .form-group select {
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 15px;
+        }
+        .item-pregunta {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        .pregunta-texto { font-weight: 500; margin-bottom: 12px; font-size: 16px; }
+        .opciones {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .opcion-label {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 11px;
+            text-align: center;
+            cursor: pointer;
+            padding: 10px 5px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: #fafafa;
+            transition: background 0.2s;
+        }
+        .opcion-label:hover { background: #f3f4f6; }
+        .opcion-label input { margin-bottom: 6px; }
+        .btn-enviar {
+            display: block;
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 30px;
+        }
+        .btn-enviar:hover { background: var(--primary-hover); }
+        #mensaje-exito {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+        #mensaje-exito h2 { color: #10b981; margin-bottom: 10px; }
+        .canvas-container {
+            width: 100%;
+            max-width: 550px;
+            margin: 30px auto 0 auto;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="form-wrapper">
+        <h1>Los 5 Grandes</h1>
+        
+        <div class="instrucciones">
+            <strong>Instrucciones:</strong> Elije el número que describe mejor qué tan típico o característico es cada frase de ti.<br><br>
+            <strong>1</strong> = Completamente en desacuerdo | <strong>2</strong> = En desacuerdo | <strong>3</strong> = Ni de acuerdo ni en desacuerdo | <strong>4</strong> = De acuerdo | <strong>5</strong> = Completamente de acuerdo
+        </div>
+
+        <form id="bfi-form">
+            <!-- Datos del Paciente -->
+            <div class="paciente-info">
+                <div class="form-group">
+                    <label for="nombre">Nombre Completo</label>
+                    <input type="text" id="nombre" required>
+                </div>
+                <div class="form-group">
+                    <label for="edad">Edad</label>
+                    <input type="number" id="edad" min="1" max="120" required>
+                </div>
+                <div class="form-group">
+                    <label for="sexo">Sexo</label>
+                    <select id="sexo" required>
+                        <option value="">Seleccione...</option>
+                        <option value="Masculino">Masculino</option>
+                        <option value="Femenino">Femenino</option>
+                        <option value="Otro">Otro</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Bloque de Preguntas -->
+            <div id="preguntas-container">
+                
+                <!-- Macro para generar las opciones de respuesta del 1 al 5 de forma limpia -->
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">1. Soy muy platicador</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p1" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p1" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p1" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p1" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p1" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">2. Tiendo a criticar a los demás *</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p2" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p2" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p2" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p2" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p2" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">3. Soy minucioso / detallista en lo que hago</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p3" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p3" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p3" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p3" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p3" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">4. Soy depresivo</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p4" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p4" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p4" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p4" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p4" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">5. Soy original, tengo ideas novedosas</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p5" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p5" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p5" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p5" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p5" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">6. Soy reservado / callado *</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p6" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p6" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p6" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p6" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p6" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">7. Soy generoso, ayudo a los demás</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p7" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p7" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p7" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p7" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p7" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">8. Puedo ser descuidado con mis cosas *</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p8" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p8" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p8" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p8" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p8" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">9. Soy calmado, controlo bien mis emociones *</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p9" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p9" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p9" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p9" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p9" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">10. Tengo intereses diversos</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p10" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p10" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p10" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p10" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p10" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">11. Tengo mucha energía</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p11" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p11" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p11" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p11" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p11" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">12. Discuto mucho con los demás *</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p12" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p12" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p12" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p12" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p12" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">13. Soy un trabajador / estudiante confiable</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p13" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p13" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p13" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p13" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p13" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">14. Seguido me pongo tenso</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p14" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p14" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p14" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p14" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p14" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">15. Tengo ideas excelentes</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p15" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p15" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p15" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p15" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p15" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">16. Soy muy entusiasta</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p16" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p16" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p16" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p16" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p16" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">17. Me interesa comprender las emociones de los demás</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p17" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p17" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p17" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p17" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p17" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">18. Soy desorganizado *</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p18" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p18" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p18" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p18" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p18" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">19. Me preocupo demasiado</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p19" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p19" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p19" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p19" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p19" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">20. Tengo una imaginación activa</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p20" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p20" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p20" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p20" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p20" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">21. Me gusta ser el centro de atención</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p21" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p21" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p21" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p21" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p21" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">22. Confío fácilmente en los demás</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p22" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p22" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p22" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p22" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p22" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">23. Soy flojo *</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p23" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p23" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p23" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p23" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p23" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">24. Soy estable en mis emociones, difícilmente me altero *</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p24" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p24" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p24" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p24" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p24" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">25. Soy ingenioso</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p25" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p25" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p25" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p25" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p25" value="5">5</label>
+                    </div>
+                </div><div class="item-pregunta">
+                    <p class="pregunta-texto">26. Soy asertivo, expreso mis opiniones</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p26" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p26" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p26" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p26" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p26" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">27. Soy frío y distante *</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p27" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p27" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p27" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p27" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p27" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">28. Persevero hasta terminar lo que comienzo</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p28" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p28" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p28" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p28" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p28" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">29. Soy temperamental, de humor cambiante</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p29" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p29" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p29" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p29" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p29" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">30. Valoro lo artístico, lo estético</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p30" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p30" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p30" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p30" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p30" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">31. Soy tímido *</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p31" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p31" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p31" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p31" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p31" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">32. Soy amable con todo el mundo</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p32" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p32" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p32" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p32" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p32" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">33. Soy eficiente, hago las cosas bien</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p33" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p33" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p33" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p33" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p33" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">34. Me mantengo calmado en situaciones de estrés *</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p34" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p34" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p34" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p34" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p34" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">35. Prefiero el trabajo rutinario *</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p35" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p35" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p35" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p35" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p35" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">36. Soy extrovertido, sociable</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p36" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p36" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p36" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p36" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p36" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">37. Soy grosero, maleducado con los demás *</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p37" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p37" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p37" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p37" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p37" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">38. Hago planes y los cumplo al pie de la letra</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p38" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p38" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p38" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p38" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p38" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">39. Me pongo nervioso fácilmente</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p39" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p39" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p39" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p39" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p39" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">40. Me gusta reflexionar, pensar sobre las cosas</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p40" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p40" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p40" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p40" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p40" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">41. Me gusta comenzar conversaciones, hasta con desconocidos</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p41" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p41" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p41" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p41" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p41" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">42. Me gusta cooperar con los demás</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p42" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p42" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p42" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p42" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p42" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">43. Me distraigo con facilidad *</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p43" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p43" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p43" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p43" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p43" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">44. Me enojo fácilmente</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p44" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p44" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p44" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p44" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p44" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">45. Tengo ideas liberales</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p45" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p45" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p45" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p45" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p45" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">46. Trato de pasar desapercibido / no llamar la atención *</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p46" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p46" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p46" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p46" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p46" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">47. Dejo mis cosas por ayudar a los demás</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p47" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p47" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p47" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p47" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p47" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">48. Me gusta el orden</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p48" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p48" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p48" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p48" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p48" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">49. Mis emociones son muy intensas</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p49" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p49" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p49" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p49" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p49" value="5">5</label>
+                    </div>
+                </div>
+
+                <div class="item-pregunta">
+                    <p class="pregunta-texto">50. Tengo conocimiento en temas de arte como música, pintura o literatura</p>
+                    <div class="opciones">
+                        <label class="opcion-label"><input type="radio" name="p50" value="1" required>1</label>
+                        <label class="opcion-label"><input type="radio" name="p50" value="2">2</label>
+                        <label class="opcion-label"><input type="radio" name="p50" value="3">3</label>
+                        <label class="opcion-label"><input type="radio" name="p50" value="4">4</label>
+                        <label class="opcion-label"><input type="radio" name="p50" value="5">5</label>
+                    </div>
+                </div>
+
+            </div>
+
+            <button type="submit" class="btn-enviar" id="btn-submit">Enviar Respuestas</button>
+        </form>
+    </div>
+
+    <!-- Mensaje de Éxito Limpio para el Paciente -->
+    <div id="mensaje-exito">
+        <h2>Gracias por responder.</h2>
+        <p>Sus respuestas fueron enviadas correctamente.</p>
+    </div>
+</div>
+
+<script>
+    // Inicialización de EmailJS con tu Public Key
+    emailjs.init("81g6Ac_4uRaHpLeZx");
+
+    // Ítems marcados con "*" en el documento que se evalúan a la inversa
+    const itemsInversos = [2, 6, 8, 9, 12, 18, 23, 24, 27, 31, 34, 35, 37, 43, 46];
+
+    // Agrupación de ítems exacta provista en el documento de baremos
+    const factoresConfig = {
+        "Extraversión": {
+            items: [1, 6, 11, 16, 21, 26, 31, 36, 41, 46],
+            calcularInterpretacion: (s) => (s <= 30 ? "Bajo" : s <= 40 ? "Promedio" : "Alto")
+        },
+        "Amabilidad": {
+            items: [2, 7, 12, 17, 22, 27, 32, 37, 42, 47],
+            calcularInterpretacion: (s) => (s <= 33 ? "Bajo" : s <= 40 ? "Promedio" : "Alto")
+        },
+        "Atención al detalle": {
+            items: [3, 8, 13, 18, 23, 28, 33, 38, 43, 48],
+            calcularInterpretacion: (s) => (s <= 30 ? "Bajo" : s <= 38 ? "Promedio" : "Alto")
+        },
+        "Neuroticismo": {
+            items: [4, 9, 14, 19, 24, 29, 34, 39, 44, 49],
+            calcularInterpretacion: (s) => (s <= 21 ? "Bajo" : s <= 31 ? "Promedio" : "Alto")
+        },
+        "Apertura a experiencias nuevas": {
+            items: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50],
+            calcularInterpretacion: (s) => (s <= 33 ? "Bajo" : s <= 41 ? "Promedio" : "Alto")
+        }
+    };
+
+    document.getElementById('bfi-form').addEventListener('submit', function(event) {
+        event.preventDefault();
+
+        const btnSubmit = document.getElementById('btn-submit');
+        btnSubmit.disabled = true;
+        btnSubmit.innerText = "Enviando...";
+
+        const nombre = document.getElementById('nombre').value;
+        const edad = document.getElementById('edad').value;
+        const sexo = document.getElementById('sexo').value;
+        
+        const fechaHora = new Date().toLocaleString('es-MX', { timeZoneName: 'short' });
+
+        // Procesar respuestas aplicando la inversión
+        const respuestas = {};
+        for (let i = 1; i <= 50; i++) {
+            const elegido = document.querySelector(`input[name="p${i}"]:checked`);
+            let valor = parseInt(elegido.value);
+
+            if (itemsInversos.includes(i)) {
+                valor = 6 - valor;
+            }
+            respuestas[i] = valor;
+        }
+
+        // Calcular puntuación total e interpretación por factor
+        let textoResultadosEmail = "";
+        const nombresFactores = Object.keys(factoresConfig);
+        const puntajesParaGrafica = [];
+
+        nombresFactores.forEach(factor => {
+            const config = factoresConfig[factor];
+            let sumaFactor = 0;
+            config.items.forEach(numItem => {
+                sumaFactor += respuestas[numItem];
+            });
+
+            const interpretacion = config.calcularInterpretacion(sumaFactor);
+            puntajesParaGrafica.push(sumaFactor);
+
+            textoResultadosEmail += `${factor}:\n - Puntaje: ${sumaFactor}\n - Interpretación: ${interpretacion}\n\n`;
+        });
+
+        // Generar URL de la gráfica automática para el correo electrónico
+        const chartConfig = {
+            type: 'bar',
+            data: {
+                labels: ['Extr', 'Amab', 'Deta', 'Neur', 'Aper'],
+                datasets: [{
+                    label: 'Puntaje',
+                    data: puntajesParaGrafica,
+                    backgroundColor: ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6']
+                }]
+            },
+            options: {
+                scales: { y: { min: 10, max: 50 } }
+            }
+        };
+        const urlGrafica = `https://quickchart.io/chart?c=${encodeURIComponent(JSON.stringify(chartConfig))}`;
+
+        // Parámetros para EmailJS
+        const templateParams = {
+            nombre: nombre,
+            edad: edad,
+            sexo: sexo,
+            fecha_hora: fechaHora,
+            resultados: textoResultadosEmail,
+            url_grafica: urlGrafica
+        };
+
+        // Envío de correo electrónico
+        emailjs.send('service_tf79c79', 'template_rm7du9q', templateParams)
+            .then(function() {
+                // Ocultar formulario
+                document.getElementById('form-wrapper').style.display = 'none';
+                
+                // Mostrar exclusivamente el mensaje de éxito limpio al paciente
+                document.getElementById('mensaje-exito').style.display = 'block';
+
+            }, function(error) {
+                alert("Ocurrió un error al enviar el cuestionario. Intente nuevamente.");
+                btnSubmit.disabled = false;
+                btnSubmit.innerText = "Enviar Respuestas";
+                console.error("EmailJS Error:", error);
+            });
+    });
+</script>
+</body>
+</html>
